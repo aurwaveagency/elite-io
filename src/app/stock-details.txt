@@ -1,0 +1,561 @@
+import { router } from "expo-router";
+import { useEffect, useState } from "react";
+import {
+  Dimensions,
+  FlatList,
+  Image,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import { LineChart } from "react-native-chart-kit";
+import BottomNavigation from "../components/BottomNavigation";
+import {
+  getCompanyProfile,
+  getHistoricalPrices,
+  getStockQuote,
+} from "../services/stocks";
+const { width } = Dimensions.get("window");
+
+const screenWidth = Dimensions.get("window").width;
+
+export default function StockDetails() {
+  const [profile, setProfile] = useState<any>(null);
+  const [quote, setQuote] = useState<any>(null);
+  const [chartData, setChartData] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  // const [selectedRange, setSelectedRange] = useState("1W");
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const loadData = async () => {
+    try {
+      const symbol = "AAPL";
+
+      const [profileData, quoteData, historyData] = await Promise.all([
+        getCompanyProfile(symbol),
+        getStockQuote(symbol),
+        getHistoricalPrices(symbol),
+      ]);
+
+      setProfile(profileData);
+      setQuote(quoteData);
+
+      if (historyData?.values) {
+        const formatted = historyData.values
+          .reverse()
+          .map((item: any, index: number) => ({
+            x: index,
+            y: Number(item.close),
+          }));
+
+        setChartData(formatted);
+      }
+
+      setLoading(false);
+    } catch (error) {
+      console.log("LOAD ERROR:", error);
+      setLoading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <View style={styles.loadingContainer}>
+        <Text style={styles.whiteText}>Loading...</Text>
+      </View>
+    );
+  }
+
+  const percentChange = Number(quote?.percent_change || 0);
+  const isPositive = percentChange >= 0;
+  const currency = quote?.currency || "USD";
+  const closePrice = Number(quote?.close || 0).toFixed(2);
+  const formattedPercent = percentChange.toFixed(2);
+
+  // const ranges = ["1D", "1W", "1M", "3M", "6M", "1Y", "5Y"];
+
+  const picks = [
+    {
+      id: "1",
+      symbol: "NVDA",
+      name: "Nvidia Inc.",
+      price: "46.10",
+      change: "-6.03%",
+      isPositive: false,
+    },
+    {
+      id: "2",
+      symbol: "NVDA",
+      name: "Nvidia Inc.",
+      price: "61,747.82",
+      change: "+1.42%",
+      isPositive: true,
+    },
+  ];
+
+  return (
+    <View style={styles.container}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
+      >
+        {/* Page Header */}
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "center",
+            marginBottom: 30,
+            marginTop: 30,
+            marginLeft: 20,
+            marginRight: 20,
+          }}
+        >
+          <TouchableOpacity
+            onPress={() => {
+              if (router.canGoBack()) {
+                router.back();
+              } else {
+                router.push("/");
+              }
+            }}
+            style={{
+              position: "absolute",
+              left: 0,
+            }}
+          >
+            <Text
+              style={{
+                color: "#fff",
+                fontSize: 28,
+              }}
+            >
+              ←
+            </Text>
+          </TouchableOpacity>
+
+          <Text
+            style={{
+              color: "#fff",
+              fontSize: 20,
+              fontWeight: "700",
+            }}
+          >
+            Stock Details
+          </Text>
+        </View>
+
+        {/* Stock Company */}
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            marginBottom: 30,
+            paddingLeft: 20,
+            paddingRight: 20,
+          }}
+        >
+          <Image
+            source={{ uri: profile.logo }}
+            style={{
+              width: 60,
+              height: 60,
+              borderRadius: 100,
+              backgroundColor: "#111",
+            }}
+          />
+
+          <View
+            style={{
+              marginLeft: 15,
+            }}
+          >
+            <Text
+              style={{
+                color: "#fff",
+                fontSize: 20,
+                fontWeight: "600",
+              }}
+            >
+              {profile.ticker}
+            </Text>
+
+            <Text
+              style={{
+                color: "#888",
+                marginTop: 2,
+              }}
+            >
+              {profile.name}
+            </Text>
+          </View>
+        </View>
+
+        {/* Stock Prices */}
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            marginBottom: 25,
+            paddingLeft: 20,
+            paddingRight: 20,
+          }}
+        >
+          <Text
+            style={{
+              color: "#fff",
+              fontSize: 18,
+              fontWeight: "500",
+            }}
+          >
+            ${quote.close}
+          </Text>
+
+          <View
+            style={[
+              styles.pill,
+              {
+                backgroundColor: isPositive ? "#22c55e" : "#ef4444",
+                marginLeft: 10,
+                paddingHorizontal: 12,
+                paddingVertical: 6,
+                borderRadius: 12,
+              },
+            ]}
+          >
+            <Text
+              style={{
+                color: "#fff",
+                fontWeight: "500",
+              }}
+            >
+              {quote.percent_change}%
+            </Text>
+          </View>
+
+          <Text
+            style={{
+              color: "#888",
+              marginLeft: 10,
+            }}
+          >
+            Today
+          </Text>
+        </View>
+
+        {/*Chart Section */}
+        <View style={styles.chartContainer}>
+          {chartData.length > 0 ? (
+            <LineChart
+              data={{
+                labels: [],
+                datasets: [{ data: chartData.map((item) => item.y) }],
+              }}
+              width={screenWidth - 40}
+              height={220}
+              withDots={false}
+              withInnerLines={false}
+              withOuterLines={false}
+              withHorizontalLines={false}
+              withVerticalLines={false}
+              withHorizontalLabels={false}
+              withVerticalLabels={false}
+              yAxisLabel=""
+              yAxisSuffix=""
+              fromZero={false}
+              chartConfig={{
+                backgroundGradientFrom: "#1c1c1e",
+                backgroundGradientTo: "#1c1c1e",
+                decimalPlaces: 2,
+                color: () => (isPositive ? "#22c55e" : "#ef4444"),
+                labelColor: () => "transparent",
+                propsForBackgroundLines: {
+                  strokeWidth: 0,
+                },
+                propsForLabels: {
+                  fontSize: 0,
+                },
+              }}
+              bezier
+              style={{
+                marginLeft: 0,
+                marginBottom: -39,
+                paddingRight: 0,
+                borderRadius: 20,
+                paddingLeft: 10,
+                marginRight: 10,
+              }}
+            />
+          ) : (
+            <View style={styles.chartPlaceholder}>
+              <Text style={styles.whiteText}>Loading Chart...</Text>
+            </View>
+          )}
+        </View>
+
+        {/* Today's Picks */}
+        <View style={styles.picksSection}>
+          <Text style={styles.sectionTitle}>Today's Picks</Text>
+          <FlatList
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            data={picks}
+            keyExtractor={(item) => item.id}
+            renderItem={({ item }) => (
+              <View style={styles.pickCard}>
+                <View style={styles.pickCardHeader}>
+                  <Image
+                    source={{
+                      uri: profile?.logo || "https://via.placeholder.com/100",
+                    }}
+                    style={styles.pickLogo}
+                  />
+                  <Text style={styles.pickTicker}>{item.symbol}</Text>
+                </View>
+                <View style={styles.pickPriceRow}>
+                  <Text style={styles.pickPriceText}>{item.price}</Text>
+                  <Text
+                    style={[
+                      styles.pickChangeText,
+                      { color: item.isPositive ? "#22c55e" : "#ef4444" },
+                    ]}
+                  >
+                    {item.change}
+                  </Text>
+                </View>
+                <View style={styles.miniChartContainer}>
+                  <View
+                    style={[
+                      styles.miniChartLine,
+                      {
+                        backgroundColor: item.isPositive
+                          ? "#22c55e"
+                          : "#ef4444",
+                      },
+                    ]}
+                  />
+                </View>
+                <Text style={styles.pickLabel}>Stock Price:</Text>
+                <Text style={styles.pickValue}>{item.price} CAD</Text>
+              </View>
+            )}
+            contentContainerStyle={styles.picksList}
+          />
+        </View>
+      </ScrollView>
+
+      {/* Bottom Navigation Bar */}
+      <BottomNavigation />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "#1E1E1E",
+    // paddingHorizontal: 20,
+  },
+  loadingContainer: {
+    flex: 1,
+    backgroundColor: "#1E1E1E",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  whiteText: {
+    color: "#fff",
+  },
+  scrollContent: {
+    paddingBottom: 150,
+  },
+  headerSection: {
+    padding: 24,
+    paddingTop: 20,
+  },
+  profileRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 30,
+  },
+  logo: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    backgroundColor: "#1c1c1e",
+  },
+  profileTextContainer: {
+    marginLeft: 12,
+  },
+  tickerText: {
+    color: "#fff",
+    fontSize: 20,
+    fontWeight: "700",
+  },
+  companyNameText: {
+    color: "#8e8e93",
+    fontSize: 14,
+  },
+  priceRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "nowrap",
+  },
+  priceText: {
+    color: "#fff",
+    fontSize: 32,
+    fontWeight: "700",
+    marginRight: 10,
+  },
+  pill: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 12,
+    marginRight: 10,
+  },
+  pillText: {
+    color: "#fff",
+    fontSize: 14,
+    fontWeight: "600",
+  },
+  todayText: {
+    color: "#8e8e93",
+    fontSize: 16,
+  },
+  chartContainer: {
+    borderRadius: 24,
+    padding: 0,
+    overflow: "hidden",
+    width: "100%",
+    marginLeft: 15,
+    marginRight: 15,
+  },
+  chartStyle: {
+    borderRadius: 20,
+    width: "100%",
+  },
+  chartPlaceholder: {
+    height: 200,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  rangeSelector: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    width: "100%",
+    marginTop: 20,
+    paddingHorizontal: 10,
+  },
+  rangeButton: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
+  },
+  rangeButtonActive: {
+    backgroundColor: "#22c55e",
+  },
+  rangeText: {
+    color: "#8e8e93",
+    fontSize: 12,
+    fontWeight: "600",
+  },
+  rangeTextActive: {
+    color: "#fff",
+  },
+  picksSection: {
+    padding: 24,
+    marginTop: 30,
+  },
+  sectionTitle: {
+    color: "#fff",
+    fontSize: 20,
+    fontWeight: "700",
+    marginBottom: 20,
+  },
+  picksList: {
+    paddingRight: 24,
+  },
+  pickCard: {
+    width: 160,
+    backgroundColor: "#1c1c1e",
+    borderRadius: 24,
+    padding: 16,
+    marginRight: 16,
+  },
+  pickCardHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 15,
+  },
+  pickLogo: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    marginRight: 8,
+  },
+  pickTicker: {
+    color: "#fff",
+    fontSize: 14,
+    fontWeight: "600",
+  },
+  pickPriceRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 10,
+  },
+  pickPriceText: {
+    color: "#fff",
+    fontSize: 14,
+    fontWeight: "600",
+  },
+  pickChangeText: {
+    fontSize: 12,
+    fontWeight: "600",
+  },
+  miniChartContainer: {
+    height: 40,
+    width: "100%",
+    marginVertical: 10,
+    justifyContent: "center",
+  },
+  miniChartLine: {
+    height: 2,
+    width: "100%",
+    borderRadius: 1,
+  },
+  pickLabel: {
+    color: "#8e8e93",
+    fontSize: 12,
+    marginTop: 10,
+  },
+  pickValue: {
+    color: "#fff",
+    fontSize: 16,
+    fontWeight: "700",
+  },
+  bottomNavContainer: {
+    position: "absolute",
+    bottom: 30,
+    left: 0,
+    right: 0,
+    alignItems: "center",
+  },
+  bottomNav: {
+    flexDirection: "row",
+    backgroundColor: "#1c1c1e",
+    borderRadius: 40,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderWidth: 1,
+    borderColor: "#333",
+  },
+  navItem: {
+    marginHorizontal: 15,
+    padding: 5,
+  },
+});

@@ -1,0 +1,56 @@
+{
+  "expo": {
+    "name": "Elite.io",
+    "slug": "elite-io",
+    "version": "1.0.1",
+    "orientation": "portrait",
+    "icon": "./assets/images/elite.io-appicon.png",
+    "scheme": "eliteio",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "icon": "./assets/images/elite.io-appicon.png",
+      "bundleIdentifier": "com.aurwave.eliteio",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#000000",
+        "foregroundImage": "./assets/images/elite.io-appicon.png",
+        "backgroundImage": "./assets/images/elite.io-appicon.png",
+        "monochromeImage": "./assets/images/elite.io-appicon.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.aurwave.eliteio",
+      "versionCode": 1
+    },
+    "web": {
+      "output": "static",
+      "favicon": "./assets/images/elite.io-appicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#000000",
+          "android": {
+            "image": "./assets/images/splash-appicon.png",
+            "imageWidth": 180
+          }
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "0928d9a3-f166-4141-85df-2e849ea0b264"
+      }
+    }
+  }
+}
